@@ -1,10 +1,13 @@
-﻿namespace AppCore.Repositories;
+using AppCore.Models;
 
-public interface IGenericRepository<T>
+namespace AppCore.Repositories;
+
+public interface IGenericRepository<T> where T : EntityBase
 {
-     Task<T?> FindByIdAsync(int id);
-     Task<IEnumerable<T>> GetAllAsync();
-     Task<T> AddAsync(T entity);
-     Task<T> UpdateAsync(T entity);
-     Task DeleteByIdAsync(int id);
+    Task<T?> FindByIdAsync(Guid id);
+    Task<IEnumerable<T>> FindAllAsync();
+    Task<IEnumerable<T>> FindPagedAsync(int page, int pageSize);
+    Task<T> AddAsync(T entity);
+    Task<T> UpdateAsync(T entity);
+    Task RemoveByIdAsync(Guid id);
 }

@@ -1,0 +1,7 @@
+@WebApi_HostAddress = http://localhost:5192
+
+### Get vehicle by license plate
+GET {{WebApi_HostAddress}}/api/vehicles/ABC12345
+Accept: application/json
+
+###

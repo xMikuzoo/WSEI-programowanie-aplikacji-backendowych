@@ -3,3 +3,12 @@ obj/
 /packages/
 riderModule.iml
 /_ReSharper.Caches/
+
+# IDE
+.idea/
+*.user
+*.suo
+.vs/
+
+# App settings
+appsettings.Development.json
