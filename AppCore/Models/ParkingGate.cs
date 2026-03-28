@@ -1,4 +1,5 @@
 using AppCore.Models.Enums;
+using AppCore.DTOs;
 
 namespace AppCore.Models;
 
@@ -8,4 +9,14 @@ public class ParkingGate : EntityBase
     public GateType Type { get; set; }
     public required string Location { get; set; }
     public bool IsOperational { get; set; } = true;
+
+    public static implicit operator ParkingGateDto(ParkingGate entity)
+    {
+        return new(
+            entity.Name,
+            entity.Type,
+            entity.Location,
+            entity.IsOperational
+        );
+    }
 }
