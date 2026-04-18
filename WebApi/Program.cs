@@ -1,3 +1,4 @@
+using AppCore;
 using AppCore.Repositories;
 using Infrastructure.Memory;
 
@@ -14,7 +15,9 @@ public class Program
 
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
-        
+
+        builder.Services.AddAppCoreModule(builder.Configuration);
+
         builder.Services.AddSingleton<IVehicleRepository, InMemoryVehicleRepository>();
         builder.Services.AddSingleton<IParkingSessionRepository, InMemoryParkingSessionRepository>();
         builder.Services.AddSingleton<IParkingGateRepository, InMemoryParkingGateRepository>();

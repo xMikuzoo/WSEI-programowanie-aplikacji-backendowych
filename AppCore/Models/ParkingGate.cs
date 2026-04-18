@@ -13,6 +13,7 @@ public class ParkingGate : EntityBase
     public static implicit operator ParkingGateDto(ParkingGate entity)
     {
         return new(
+            entity.Id,
             entity.Name,
             entity.Type,
             entity.Location,
