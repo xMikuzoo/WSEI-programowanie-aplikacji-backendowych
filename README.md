@@ -89,6 +89,10 @@ dotnet ef database update --project Infrastructure --startup-project WebApi
 
 Po uruchomieniu otwórz `WebApi/WebApi.http` w VS / Riderze i wykonaj `POST /api/auth/login` z danymi admina (`admin@app.pl` / `Admin@123!`), aby uzyskać token JWT do dalszych żądań.
 
+### Konfiguracja JWT secret
+
+`appsettings.json` zawiera puste `Jwt:SecretKey` — to celowy placeholder. Realna wartość dla developera jest w `appsettings.Development.json` (nakładane na `appsettings.json` przy `ASPNETCORE_ENVIRONMENT=Development`). W produkcji ustaw zmienną środowiskową `Jwt__SecretKey` (podwójny podkreślnik = separator sekcji). Brak ustawionego klucza powoduje `InvalidOperationException` na starcie — aplikacja nie ruszy bez świadomego sekretu.
+
 ## Konta seedowane
 
 | Email           | Hasło           | Rola            | Zakres                        |
@@ -128,7 +132,9 @@ Brak tokenu → 401. Polityka niespełniona → 403. Brak właściciela (np. bra
 dotnet test
 ```
 
-- **20 testów jednostkowych** — `MemoryGenericRepositoryTest`, `InMemoryVehicleRepositoryTest`, `InMemoryParkingGateRepositoryTest`, `InMemoryParkingSessionRepositoryTest`, `InMemoryCameraCaptureRepositoryTest`.
+- **26 testów jednostkowych**:
+  - repozytoria — `MemoryGenericRepositoryTest`, `InMemoryVehicleRepositoryTest`, `InMemoryParkingGateRepositoryTest`, `InMemoryParkingSessionRepositoryTest`, `InMemoryCameraCaptureRepositoryTest`,
+  - serwis autoryzacji — `AuthServiceTests` z Moq na `UserManager<AppUser>` + realny `ParkingDbContext` na SQLite `:memory:` (login happy path, błędne hasło, konto nieaktywne, brak użytkownika, revoke aktywnego i nieistniejącego tokenu).
 - **10 testów integracyjnych** (`Tests/Integration/`) — `AuthControllerTests`, `GatesControllerTests`, `CameraCapturesTests`. `ParkingAppTestFactory` używa SQLite w trybie `:memory:` z otwartym połączeniem na czas trwania klasy testowej.
 
 ## Architektura warstw
