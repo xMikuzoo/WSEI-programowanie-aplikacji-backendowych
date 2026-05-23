@@ -4,5 +4,6 @@ public enum UserRole
 {
     Administrator,
     ParkingOperator,
-    RegisteredUser
+    RegisteredUser,
+    Manager
 }

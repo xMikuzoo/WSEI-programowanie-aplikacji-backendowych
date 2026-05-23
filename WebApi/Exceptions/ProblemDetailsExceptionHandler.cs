@@ -19,6 +19,7 @@ public class ProblemDetailsExceptionHandler(
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
             ForbiddenOperationException => (StatusCodes.Status403Forbidden, "Forbidden"),
             AuthenticationFailedException => (StatusCodes.Status401Unauthorized, "Authentication failed"),
+            InvalidReportRangeException => (StatusCodes.Status400BadRequest, "Invalid report range"),
             _ => (0, string.Empty)
         };
 

@@ -44,6 +44,23 @@ public class AuthControllerTests : IClassFixture<ParkingAppTestFactory>
     }
 
     [Fact]
+    public async Task Login_ValidManager_ReturnsTokenWithManagerRole()
+    {
+        using var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/login", new LoginDto
+        {
+            Email = "manager@app.pl",
+            Password = "Manager@123!"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponseDto>();
+        Assert.NotNull(auth);
+        Assert.Contains("Manager", auth!.User.Roles);
+    }
+
+    [Fact]
     public async Task Refresh_ValidRefreshToken_ReturnsNewTokens()
     {
         using var client = _factory.CreateClient();

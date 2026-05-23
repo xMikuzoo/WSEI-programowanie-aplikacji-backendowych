@@ -27,4 +27,15 @@ public class EfParkingSessionRepository(ParkingDbContext context)
             .OrderByDescending(s => s.EntryTime)
             .ToListAsync();
     }
+
+    public async Task<IEnumerable<ParkingSession>> FindCompletedBetweenAsync(DateTime from, DateTime to) =>
+        await _set.Include(s => s.Vehicle)
+            .Where(s => s.ExitTime != null && s.ExitTime >= from && s.ExitTime <= to)
+            .OrderBy(s => s.ExitTime)
+            .ToListAsync();
+
+    public async Task<IEnumerable<ParkingSession>> FindOverlappingAsync(DateTime from, DateTime to) =>
+        await _set.Include(s => s.Vehicle)
+            .Where(s => s.EntryTime <= to && (s.ExitTime == null || s.ExitTime >= from))
+            .ToListAsync();
 }

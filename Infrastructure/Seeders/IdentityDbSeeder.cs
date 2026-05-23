@@ -24,7 +24,8 @@ public class IdentityDbSeeder(
         {
             new AppRole(UserRole.Administrator.ToString(), "Pełny dostęp do systemu."),
             new AppRole(UserRole.ParkingOperator.ToString(), "Operator parkingu — zarządzanie bramkami i obrazami."),
-            new AppRole(UserRole.RegisteredUser.ToString(), "Zarejestrowany użytkownik — odczyt stanu parkingu.")
+            new AppRole(UserRole.RegisteredUser.ToString(), "Zarejestrowany użytkownik — odczyt stanu parkingu."),
+            new AppRole(UserRole.Manager.ToString(), "Manager — raporty i analityka.")
         };
 
         foreach (var role in roles)
@@ -63,7 +64,15 @@ public class IdentityDbSeeder(
                 LastName: "Nowak",
                 Department: "External",
                 Password: "User@123!",
-                Role: UserRole.RegisteredUser)
+                Role: UserRole.RegisteredUser),
+            new SeedUser(
+                Id: "6E72A4D1-0C8E-4F37-9C2D-B0A2A88E1D44",
+                Email: "manager@app.pl",
+                FirstName: "Marek",
+                LastName: "Manager",
+                Department: "Reports",
+                Password: "Manager@123!",
+                Role: UserRole.Manager)
         };
 
         foreach (var u in users)

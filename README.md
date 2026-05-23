@@ -100,6 +100,7 @@ Po uruchomieniu otwórz `WebApi/WebApi.http` w VS / Riderze i wykonaj `POST /api
 | admin@app.pl    | `Admin@123!`    | Administrator   | wszystko, bypassuje ownership |
 | operator@app.pl | `Operator@123!` | ParkingOperator | CRUD bramek i camera captures |
 | user@app.pl     | `User@123!`     | RegisteredUser  | tylko odczyt stanu parkingu   |
+| manager@app.pl  | `Manager@123!`  | Manager         | raporty i analityka           |
 
 ## Polityki autoryzacji (mapowanie endpointów)
 
@@ -114,8 +115,37 @@ Po uruchomieniu otwórz `WebApi/WebApi.http` w VS / Riderze i wykonaj `POST /api
 | `/api/gates/{id}/status`                   | PATCH    | `ParkingOperator` + owner/admin |
 | `/api/gates/{gateId}/captures`             | POST     | `ParkingOperator`               |
 | `/api/gates/{gateId}/captures/{captureId}` | DELETE   | `ParkingOperator` + owner/admin |
+| `/api/reports/revenue`                     | GET      | `ManagerOnly` (Manager OR Admin)|
+| `/api/reports/occupancy`                   | GET      | `ManagerOnly`                   |
+| `/api/reports/sessions`                    | GET      | `ManagerOnly`                   |
 
 Brak tokenu → 401. Polityka niespełniona → 403. Brak właściciela (np. bramka z `HasData`) traktowany jest jako „dostęp dla każdego zalogowanego".
+
+## Raporty managera (Task 25)
+
+Trzy endpointy raportowe pod `/api/reports/` chronione polityką `ManagerOnly` (Manager OR Administrator). Każdy obsługuje **3 formaty** wyjściowe wybierane query-paramem `format=Json|Csv|Pdf`:
+
+| Endpoint            | Parametry                                                            | Opis                                                              |
+| ------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `GET /api/reports/revenue`   | `from`, `to`, `period=Daily\|Monthly`, `format`                | Suma `ParkingFee` z zamkniętych sesji, grupowana dzień/miesiąc.  |
+| `GET /api/reports/occupancy` | `from`, `to`, `format`                                         | Liczba aktywnych sesji per godzina + peak hour.                  |
+| `GET /api/reports/sessions`  | `from`, `to`, `licensePlate?`, `gateName?`, `format`           | Zestawienie sesji filtrowane po pojeździe lub bramce.            |
+
+Przykład:
+```
+GET /api/reports/revenue?from=2026-04-23&to=2026-05-23&period=Daily&format=Csv
+Authorization: Bearer <token managera>
+→ 200 OK, Content-Type: text/csv, attachment: report.csv
+```
+
+**Eksport:**
+- `Json` (default) — natywna serializacja przez ASP.NET.
+- `Csv` — separator `;`, `InvariantCulture`, `UTF-8`, w nagłówku komentarze z zakresem i totalami.
+- `Pdf` — QuestPDF (community license, free non-commercial), A4 z tabelą i podsumowaniem w stopce.
+
+Architektura: każdy format to osobna implementacja `IReportExporter` zarejestrowana w DI; kontroler dobiera ją przez `IEnumerable<IReportExporter>.Single(e => e.Format == ...)` (plugin pattern). Dodanie XLSX wymaga jednej klasy + jednego `AddScoped`, bez zmian w kontrolerze.
+
+**Dane testowe:** `ParkingDataSeeder` przy starcie w trybie Development dorzuca 18 historycznych zamkniętych sesji rozrzuconych po ostatnich 30 dniach (peak hours 8-10, 16-18; stawka 5 PLN/h capped 50 PLN) — generacja deterministyczna (`Random(42)`), więc raporty mają reprodukowalne dane.
 
 ## Testowanie ręczne (WebApi.http)
 
@@ -135,7 +165,12 @@ dotnet test
 - **26 testów jednostkowych**:
   - repozytoria — `MemoryGenericRepositoryTest`, `InMemoryVehicleRepositoryTest`, `InMemoryParkingGateRepositoryTest`, `InMemoryParkingSessionRepositoryTest`, `InMemoryCameraCaptureRepositoryTest`,
   - serwis autoryzacji — `AuthServiceTests` z Moq na `UserManager<AppUser>` + realny `ParkingDbContext` na SQLite `:memory:` (login happy path, błędne hasło, konto nieaktywne, brak użytkownika, revoke aktywnego i nieistniejącego tokenu).
-- **10 testów integracyjnych** (`Tests/Integration/`) — `AuthControllerTests`, `GatesControllerTests`, `CameraCapturesTests`. `ParkingAppTestFactory` używa SQLite w trybie `:memory:` z otwartym połączeniem na czas trwania klasy testowej.
+- **19 testów integracyjnych** (`Tests/Integration/`):
+  - `AuthControllerTests` (4) — login admin/manager, błędne hasło, refresh tokenu.
+  - `GatesControllerTests` (5) — auth, 404, RegisteredUser może czytać, ParkingOperator tworzy.
+  - `CameraCapturesTests` (2) — capture na istniejącej i nieistniejącej bramce.
+  - `ReportsControllerTests` (8) — auth 401/403, JSON/CSV/PDF, filtr po pojeździe, occupancy 24h, invalid range → 400.
+  - `ParkingAppTestFactory` używa SQLite w trybie `:memory:` z otwartym połączeniem na czas trwania klasy testowej.
 
 ## Architektura warstw
 

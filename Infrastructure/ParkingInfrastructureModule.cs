@@ -2,11 +2,13 @@ using AppCore.Authorization;
 using AppCore.Identity;
 using AppCore.Repositories;
 using AppCore.Services;
+using AppCore.Services.Export;
 using Infrastructure.EntityFramework.Context;
 using Infrastructure.EntityFramework.Entities;
 using Infrastructure.EntityFramework.Repositories;
 using Infrastructure.EntityFramework.UnitOfWork;
 using Infrastructure.Memory;
+using Infrastructure.Reports;
 using Infrastructure.Security;
 using Infrastructure.Seeders;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -49,6 +51,9 @@ public static class ParkingInfrastructureModule
             .AddEntityFrameworkStores<ParkingDbContext>();
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IReportExporter, CsvReportExporter>();
+        services.AddScoped<IReportExporter, PdfReportExporter>();
         services.AddScoped<IDataSeeder, IdentityDbSeeder>();
         services.AddScoped<IDataSeeder, ParkingDataSeeder>();
 
@@ -106,6 +111,11 @@ public static class ParkingInfrastructureModule
                     UserRole.Administrator.ToString(),
                     UserRole.ParkingOperator.ToString(),
                     UserRole.RegisteredUser.ToString()));
+
+            options.AddPolicy(AppPolicies.ManagerOnly.Name(),
+                policy => policy.RequireRole(
+                    UserRole.Administrator.ToString(),
+                    UserRole.Manager.ToString()));
 
             options.AddPolicy(AppPolicies.ActiveUser.Name(),
                 policy => policy

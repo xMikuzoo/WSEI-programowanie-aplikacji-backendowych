@@ -30,6 +30,15 @@ Content-Type: application/json
   "password": "User@123!"
 }
 
+### Login as manager → 200 with JWT pair (for reports)
+POST {{WebApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager@app.pl",
+  "password": "Manager@123!"
+}
+
 ### Login wrong password → 401
 POST {{WebApi_HostAddress}}/api/auth/login
 Content-Type: application/json
@@ -150,3 +159,52 @@ Content-Type: application/json
   "color": "Bialy",
   "type": 1
 }
+
+### ───── Reports (Manager / Administrator only) ─────
+@reportFrom = 2026-04-23T00:00:00Z
+@reportTo = 2026-05-23T23:59:59Z
+
+### Revenue daily JSON (Manager)
+GET {{WebApi_HostAddress}}/api/reports/revenue?from={{reportFrom}}&to={{reportTo}}&period=Daily&format=Json
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Revenue monthly JSON
+GET {{WebApi_HostAddress}}/api/reports/revenue?from={{reportFrom}}&to={{reportTo}}&period=Monthly&format=Json
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Revenue daily as CSV (download)
+GET {{WebApi_HostAddress}}/api/reports/revenue?from={{reportFrom}}&to={{reportTo}}&period=Daily&format=Csv
+Authorization: Bearer {{accessToken}}
+
+### Revenue daily as PDF (download)
+GET {{WebApi_HostAddress}}/api/reports/revenue?from={{reportFrom}}&to={{reportTo}}&period=Daily&format=Pdf
+Authorization: Bearer {{accessToken}}
+
+### Occupancy last 24h (peak hours)
+GET {{WebApi_HostAddress}}/api/reports/occupancy?from=2026-05-22T00:00:00Z&to=2026-05-23T23:59:59Z&format=Json
+Authorization: Bearer {{accessToken}}
+
+### Occupancy CSV
+GET {{WebApi_HostAddress}}/api/reports/occupancy?from=2026-05-22T00:00:00Z&to=2026-05-23T23:59:59Z&format=Csv
+Authorization: Bearer {{accessToken}}
+
+### Sessions filtered by license plate (KR12345)
+GET {{WebApi_HostAddress}}/api/reports/sessions?from={{reportFrom}}&to={{reportTo}}&licensePlate=KR12345&format=Json
+Authorization: Bearer {{accessToken}}
+
+### Sessions filtered by gate (Entry Gate)
+GET {{WebApi_HostAddress}}/api/reports/sessions?from={{reportFrom}}&to={{reportTo}}&gateName=Entry%20Gate&format=Csv
+Authorization: Bearer {{accessToken}}
+
+### Reports as RegisteredUser → 403 Forbidden (ManagerOnly policy)
+GET {{WebApi_HostAddress}}/api/reports/revenue?from={{reportFrom}}&to={{reportTo}}
+Authorization: Bearer {{accessToken}}
+
+### Reports without token → 401
+GET {{WebApi_HostAddress}}/api/reports/revenue?from={{reportFrom}}&to={{reportTo}}
+
+### Invalid range (from > to) → 400 ProblemDetails
+GET {{WebApi_HostAddress}}/api/reports/revenue?from={{reportTo}}&to={{reportFrom}}
+Authorization: Bearer {{accessToken}}

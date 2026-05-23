@@ -5,7 +5,8 @@ public enum AppPolicies
     AdminOnly,
     ActiveUser,
     ParkingOperator,
-    RegisteredUser
+    RegisteredUser,
+    ManagerOnly
 }
 
 public static class AppPoliciesExtensions

@@ -30,4 +30,21 @@ public class InMemoryParkingSessionRepository : MemoryGenericRepository<ParkingS
             .ToList();
         return Task.FromResult<IEnumerable<ParkingSession>>(sessions);
     }
+
+    public Task<IEnumerable<ParkingSession>> FindCompletedBetweenAsync(DateTime from, DateTime to)
+    {
+        var sessions = _data.Values
+            .Where(s => s.ExitTime != null && s.ExitTime >= from && s.ExitTime <= to)
+            .OrderBy(s => s.ExitTime)
+            .ToList();
+        return Task.FromResult<IEnumerable<ParkingSession>>(sessions);
+    }
+
+    public Task<IEnumerable<ParkingSession>> FindOverlappingAsync(DateTime from, DateTime to)
+    {
+        var sessions = _data.Values
+            .Where(s => s.EntryTime <= to && (s.ExitTime == null || s.ExitTime >= from))
+            .ToList();
+        return Task.FromResult<IEnumerable<ParkingSession>>(sessions);
+    }
 }

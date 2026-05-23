@@ -4,6 +4,7 @@ using Infrastructure.EntityFramework.Context;
 using Infrastructure.Security;
 using Infrastructure.Seeders;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
 using WebApi.Exceptions;
 
 namespace WebApi;
@@ -12,6 +13,8 @@ public partial class Program
 {
     public static async Task Main(string[] args)
     {
+        QuestPDF.Settings.License = LicenseType.Community;
+
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddControllers();

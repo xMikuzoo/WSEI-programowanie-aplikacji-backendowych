@@ -17,6 +17,7 @@ public class ParkingDataSeeder(
         await SeedVehiclesAsync();
         await SeedCameraCapturesAsync();
         await SeedSessionsAsync();
+        await SeedHistoricalSessionsAsync();
     }
 
     private async Task SeedVehiclesAsync()
@@ -68,5 +69,58 @@ public class ParkingDataSeeder(
         });
         await context.SaveChangesAsync();
         logger.LogInformation("Seeded sample active session.");
+    }
+
+    private async Task SeedHistoricalSessionsAsync()
+    {
+        // Skip if we already have closed sessions (idempotent across restarts).
+        if (await context.Sessions.AnyAsync(s => !s.IsActive)) return;
+
+        var vehicles = await context.Vehicles.ToListAsync();
+        if (vehicles.Count == 0) return;
+
+        var gates = new[] { "Entry Gate", "Exit Gate" };
+        // Peak-hour distribution (more weight on 8-10 and 16-18, less for the rest of the day).
+        var hourPool = new[]
+        {
+            8, 8, 9, 9, 10,           // morning peak
+            12, 13, 14,                // midday
+            16, 17, 17, 18, 18,        // afternoon peak
+            20, 22                     // evening / night
+        };
+        var rng = new Random(42);
+        var now = DateTime.UtcNow;
+
+        var historical = new List<ParkingSession>();
+        for (var i = 0; i < 18; i++)
+        {
+            var daysAgo = rng.Next(1, 30);
+            var hour = hourPool[rng.Next(hourPool.Length)];
+            var minute = rng.Next(0, 60);
+            var entry = new DateTime(now.Year, now.Month, now.Day, hour, minute, 0, DateTimeKind.Utc)
+                .AddDays(-daysAgo);
+
+            var durationMinutes = rng.Next(30, 6 * 60); // 30 min - 6 h
+            var exit = entry.AddMinutes(durationMinutes);
+
+            var hours = durationMinutes / 60m;
+            var fee = Math.Min(50m, Math.Round(hours * 5m, 2)); // 5 PLN/h, capped at 50 PLN/day
+
+            var vehicle = vehicles[rng.Next(vehicles.Count)];
+
+            historical.Add(new ParkingSession
+            {
+                VehicleId = vehicle.Id,
+                GateName = gates[rng.Next(gates.Length)],
+                EntryTime = entry,
+                ExitTime = exit,
+                ParkingFee = fee,
+                IsActive = false
+            });
+        }
+
+        context.Sessions.AddRange(historical);
+        await context.SaveChangesAsync();
+        logger.LogInformation("Seeded {Count} historical closed sessions.", historical.Count);
     }
 }
