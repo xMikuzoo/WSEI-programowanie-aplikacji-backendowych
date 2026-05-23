@@ -36,7 +36,10 @@ public partial class Program
 
             using var scope = app.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ParkingDbContext>();
-            await db.Database.MigrateAsync();
+            if (db.Database.IsRelational())
+                await db.Database.MigrateAsync();
+            else
+                await db.Database.EnsureCreatedAsync();
 
             var seeders = scope.ServiceProvider
                 .GetServices<IDataSeeder>()
