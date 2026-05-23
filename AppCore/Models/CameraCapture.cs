@@ -1,3 +1,4 @@
+using AppCore.DTOs;
 using AppCore.Models.Enums;
 
 namespace AppCore.Models;
@@ -11,4 +12,17 @@ public class CameraCapture : EntityBase
     public DateTime CapturedAt { get; set; }
     public string? ImagePath { get; set; }
     public CaptureType Type { get; set; }
+
+    public static implicit operator CameraCaptureDto(CameraCapture entity)
+    {
+        return new(
+            entity.Id,
+            entity.LicensePlate,
+            entity.DetectedBrand,
+            entity.DetectedColor,
+            entity.Type,
+            entity.CapturedAt,
+            entity.ImagePath
+        );
+    }
 }

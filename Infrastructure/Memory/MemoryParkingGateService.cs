@@ -1,4 +1,5 @@
 ﻿using AppCore.DTOs;
+using AppCore.Exceptions;
 using AppCore.Models;
 using AppCore.Models.Enums;
 using AppCore.Repositories;
@@ -70,5 +71,58 @@ public class MemoryParkingGateService(IParkingUnitOfWork unit) : IParkingGateSer
         entity.IsOperational = isOperational;
         var updated = await unit.Gates.UpdateAsync(entity);
         return updated;
+    }
+
+    public async Task<CameraCaptureDto> AddCapture(Guid gateId, CreateCameraCaptureDto dto)
+    {
+        var gate = await unit.Gates.FindByIdAsync(gateId);
+        if (gate is null)
+        {
+            throw new GateNotFoundException($"Gate with id {gateId} not found.");
+        }
+
+        var capture = new CameraCapture
+        {
+            Id = Guid.NewGuid(),
+            GateName = gate.Name,
+            LicensePlate = dto.LicensePlate,
+            DetectedBrand = dto.Brand,
+            DetectedColor = dto.Color,
+            Type = dto.Type,
+            ImagePath = dto.ImagePath,
+            CapturedAt = DateTime.UtcNow
+        };
+
+        gate.CameraCaptures.Add(capture);
+        await unit.Gates.UpdateAsync(gate);
+        return capture;
+    }
+
+    public async Task<IEnumerable<CameraCaptureDto>> GetCaptures(Guid gateId)
+    {
+        var gate = await unit.Gates.FindByIdAsync(gateId);
+        if (gate is null)
+        {
+            throw new GateNotFoundException($"Gate with id {gateId} not found.");
+        }
+        return gate.CameraCaptures.Select(c => (CameraCaptureDto)c);
+    }
+
+    public async Task DeleteCapture(Guid gateId, Guid captureId)
+    {
+        var gate = await unit.Gates.FindByIdAsync(gateId);
+        if (gate is null)
+        {
+            throw new GateNotFoundException($"Gate with id {gateId} not found.");
+        }
+
+        var capture = gate.CameraCaptures.FirstOrDefault(c => c.Id == captureId);
+        if (capture is null)
+        {
+            throw new KeyNotFoundException($"Capture with id {captureId} not found.");
+        }
+
+        gate.CameraCaptures.Remove(capture);
+        await unit.Gates.UpdateAsync(gate);
     }
 }

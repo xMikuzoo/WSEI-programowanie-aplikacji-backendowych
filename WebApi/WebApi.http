@@ -18,9 +18,9 @@ POST {{WebApi_HostAddress}}/api/gates
 Content-Type: application/json
 
 {
-  "name": "Ab",
+  "name": "brama",
   "type": 0,
-  "location": "Level",
+  "location": "wsei",
   "isOperational": true
 }
 
@@ -36,11 +36,11 @@ Content-Type: application/json
 }
 
 ### Update gate (only name + type) — paste a known guid
-PUT {{WebApi_HostAddress}}/api/gates/15810319-e1c1-4751-b163-9decb0fab652
+PUT {{WebApi_HostAddress}}/api/gates/b5f28428-9fa7-4ec3-817a-04dd476e7514
 Content-Type: application/json
 
 {
-  "name": "ABc",
+  "name": "nowanazwa",
   "type": 2
 }
 
@@ -52,3 +52,58 @@ Content-Type: application/json
   "name": "",
   "type": 0
 }
+
+### ───── Lab 5: Camera Captures ─────
+### Paste a real gateId from the GET /api/gates response above into the variable below
+@gateId = 3d54091d-abc8-49ec-9590-93ad3ed5458f
+@captureId = 00000000-0000-0000-0000-000000000000
+
+### Add capture — valid payload → 201 Created
+POST {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures
+Content-Type: application/json
+
+{
+  "licensePlate": "KR12345",
+  "brand": "Toyota",
+  "color": "Czerwony",
+  "type": 0
+}
+
+### Add capture — invalid payload → 400 (FluentValidation errors)
+POST {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures
+Content-Type: application/json
+
+{
+  "licensePlate": "",
+  "brand": "",
+  "color": "",
+  "type": 99
+}
+
+### Add capture — unknown gateId → 400 ProblemDetails (GateNotFoundException)
+POST {{WebApi_HostAddress}}/api/gates/00000000-0000-0000-0000-000000000000/captures
+Content-Type: application/json
+
+{
+  "licensePlate": "KR54321",
+  "brand": "Skoda",
+  "color": "Bialy",
+  "type": 1
+}
+
+### List captures — valid gateId → 200
+GET {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures
+Accept: application/json
+
+### List captures — unknown gateId → 400 ProblemDetails
+GET {{WebApi_HostAddress}}/api/gates/00000000-0000-0000-0000-000000000000/captures
+Accept: application/json
+
+### Delete capture — valid → 204 NoContent (paste captureId from POST response)
+DELETE {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures/{{captureId}}
+
+### Delete capture — valid gate, unknown captureId → 404 NotFound
+DELETE {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures/11111111-1111-1111-1111-111111111111
+
+### Delete capture — unknown gateId → 400 ProblemDetails (gate-missing wins)
+DELETE {{WebApi_HostAddress}}/api/gates/00000000-0000-0000-0000-000000000000/captures/11111111-1111-1111-1111-111111111111

@@ -1,6 +1,7 @@
 using AppCore;
 using AppCore.Repositories;
 using Infrastructure.Memory;
+using WebApi.Exceptions;
 
 namespace WebApi;
 
@@ -26,8 +27,12 @@ public class Program
         builder.Services.AddSingleton<IParkingUnitOfWork, MemoryParkingUnitOfWork>();
         builder.Services.AddSingleton<IParkingGateService, MemoryParkingGateService>();
 
+        builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
 
         var app = builder.Build();
+
+        app.UseExceptionHandler();
 
         if (app.Environment.IsDevelopment())
         {

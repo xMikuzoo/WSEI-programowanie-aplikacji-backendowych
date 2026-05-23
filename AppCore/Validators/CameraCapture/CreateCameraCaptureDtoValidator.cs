@@ -1,9 +1,9 @@
 using AppCore.DTOs;
 using FluentValidation;
 
-public class CameraCaptureValidator : AbstractValidator<CameraCaptureDto>
+public class CreateCameraCaptureDtoValidator : AbstractValidator<CreateCameraCaptureDto>
 {
-    public CameraCaptureValidator()
+    public CreateCameraCaptureDtoValidator()
     {
         RuleFor(x => x.LicensePlate)
             .NotEmpty().WithMessage("Numer rejestracyjny jest wymagany.")
@@ -19,11 +19,6 @@ public class CameraCaptureValidator : AbstractValidator<CameraCaptureDto>
             .NotEmpty().WithMessage("Kolor pojazdu jest wymagany.")
             .MaximumLength(30).WithMessage("Kolor nie może przekraczać 30 znaków.")
             .Matches(@"^[\p{L}\s\-]+$").WithMessage("Kolor zawiera niedozwolone znaki.");
-
-        RuleFor(x => x.GateName)
-            .NotEmpty().WithMessage("Nazwa bramki jest wymagana.")
-            .MaximumLength(20).WithMessage("Nazwa bramki nie może przekraczać 20 znaków.")
-            .Matches(@"^[\p{L}\s\-]+$").WithMessage("Nazwa bramki zawiera niedozwolone znaki.");
 
         RuleFor(x => x.Type)
             .IsInEnum().WithMessage("Typ przejazdu musi być jedną z wartości: Entry, Exit.");

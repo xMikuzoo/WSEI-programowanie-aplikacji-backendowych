@@ -1,4 +1,5 @@
 ﻿using AppCore.DTOs;
+using AppCore.Models.Enums;
 using FluentValidation;
 
 public class ParkingGateValidator: AbstractValidator<CreateGateDto>

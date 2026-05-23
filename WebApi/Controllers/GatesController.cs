@@ -33,4 +33,32 @@ public class GatesController(IParkingGateService service): ControllerBase
         var result = await service.Update(id, dto);
         return result is null ? NotFound() : Ok(result);
     }
+
+    [HttpPost("{gateId:guid}/captures")]
+    public async Task<IActionResult> AddCapture(Guid gateId, CreateCameraCaptureDto dto)
+    {
+        var result = await service.AddCapture(gateId, dto);
+        return CreatedAtAction(nameof(GetCaptures), new { gateId }, result);
+    }
+
+    [HttpGet("{gateId:guid}/captures")]
+    public async Task<IActionResult> GetCaptures(Guid gateId)
+    {
+        var captures = await service.GetCaptures(gateId);
+        return Ok(captures);
+    }
+
+    [HttpDelete("{gateId:guid}/captures/{captureId:guid}")]
+    public async Task<IActionResult> DeleteCapture(Guid gateId, Guid captureId)
+    {
+        try
+        {
+            await service.DeleteCapture(gateId, captureId);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+    }
 }
