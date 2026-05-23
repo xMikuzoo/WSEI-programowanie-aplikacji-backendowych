@@ -1,65 +1,126 @@
 @WebApi_HostAddress = http://localhost:5192
+@accessToken = paste-access-token-from-login-response
+@refreshToken = paste-refresh-token-from-login-response
 
-### Get vehicle by license plate
-GET {{WebApi_HostAddress}}/api/vehicles/ABC12345
-Accept: application/json
-
-### List gates (paged)
-GET {{WebApi_HostAddress}}/api/gates?page=1&size=10
-Accept: application/json
-
-### Get gate by id — paste a known guid (e.g. from the POST response's Location header)
-GET {{WebApi_HostAddress}}/api/gates
-
-Accept: application/json
-
-### Create gate — valid payload
-POST {{WebApi_HostAddress}}/api/gates
+### ───── Authentication ─────
+### Login as administrator → 200 with JWT pair
+POST {{WebApi_HostAddress}}/api/auth/login
 Content-Type: application/json
 
 {
-  "name": "brama",
-  "type": 0,
-  "location": "wsei",
+  "email": "admin@app.pl",
+  "password": "Admin@123!"
+}
+
+### Login as parking operator → 200 with JWT pair
+POST {{WebApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "operator@app.pl",
+  "password": "Operator@123!"
+}
+
+### Login as registered user → 200 with JWT pair
+POST {{WebApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@app.pl",
+  "password": "User@123!"
+}
+
+### Login wrong password → 401
+POST {{WebApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@app.pl",
+  "password": "WrongPassword!"
+}
+
+### Me — current user from token
+GET {{WebApi_HostAddress}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+
+### Refresh token pair
+POST {{WebApi_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "accessToken": "{{accessToken}}",
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Revoke refresh token (logout)
+POST {{WebApi_HostAddress}}/api/auth/revoke
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+"{{refreshToken}}"
+
+### ───── Gates (require RegisteredUser role for GET, ParkingOperator for write) ─────
+### List gates (paged) — RegisteredUser+
+GET {{WebApi_HostAddress}}/api/gates?page=1&size=10
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Without token → 401
+GET {{WebApi_HostAddress}}/api/gates
+
+### Get gate by id — paste known guid
+GET {{WebApi_HostAddress}}/api/gates/11111111-1111-1111-1111-111111111111
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Create gate (ParkingOperator+) — valid payload
+POST {{WebApi_HostAddress}}/api/gates
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "VIP Gate",
+  "type": 2,
+  "location": "Sector A",
   "isOperational": true
 }
 
-### Create gate — invalid (empty name, unknown type)
+### Create gate — invalid (empty name)
 POST {{WebApi_HostAddress}}/api/gates
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
   "name": "",
-  "type": "Nope",
+  "type": 0,
   "location": "Level-1",
   "isOperational": true
 }
 
-### Update gate (only name + type) — paste a known guid
-PUT {{WebApi_HostAddress}}/api/gates/b5f28428-9fa7-4ec3-817a-04dd476e7514
+### Update gate (ParkingOperator+ AND owner|admin) — paste a real guid
+PUT {{WebApi_HostAddress}}/api/gates/11111111-1111-1111-1111-111111111111
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "name": "nowanazwa",
-  "type": 2
-}
-
-### Update gate — invalid (empty name)
-PUT {{WebApi_HostAddress}}/api/gates/15810319-e1c1-4751-b163-9decb0fab652
-Content-Type: application/json
-
-{
-  "name": "",
+  "name": "Main Entry",
   "type": 0
 }
 
-### ───── Lab 5: Camera Captures ─────
-### Paste a real gateId from the GET /api/gates response above into the variable below
-@gateId = 3d54091d-abc8-49ec-9590-93ad3ed5458f
+### Toggle operational status
+PATCH {{WebApi_HostAddress}}/api/gates/11111111-1111-1111-1111-111111111111/status
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+false
+
+### ───── Camera Captures ─────
+@gateId = 11111111-1111-1111-1111-111111111111
 @captureId = 00000000-0000-0000-0000-000000000000
 
-### Add capture — valid payload → 201 Created
+### Add capture — ParkingOperator
 POST {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -69,19 +130,18 @@ Content-Type: application/json
   "type": 0
 }
 
-### Add capture — invalid payload → 400 (FluentValidation errors)
-POST {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures
-Content-Type: application/json
+### List captures for a gate — RegisteredUser+
+GET {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures
+Authorization: Bearer {{accessToken}}
+Accept: application/json
 
-{
-  "licensePlate": "",
-  "brand": "",
-  "color": "",
-  "type": 99
-}
+### Delete capture — only owner or Administrator
+DELETE {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures/{{captureId}}
+Authorization: Bearer {{accessToken}}
 
-### Add capture — unknown gateId → 400 ProblemDetails (GateNotFoundException)
+### Capture for unknown gate → 400 ProblemDetails (GateNotFoundException)
 POST {{WebApi_HostAddress}}/api/gates/00000000-0000-0000-0000-000000000000/captures
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -90,20 +150,3 @@ Content-Type: application/json
   "color": "Bialy",
   "type": 1
 }
-
-### List captures — valid gateId → 200
-GET {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures
-Accept: application/json
-
-### List captures — unknown gateId → 400 ProblemDetails
-GET {{WebApi_HostAddress}}/api/gates/00000000-0000-0000-0000-000000000000/captures
-Accept: application/json
-
-### Delete capture — valid → 204 NoContent (paste captureId from POST response)
-DELETE {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures/{{captureId}}
-
-### Delete capture — valid gate, unknown captureId → 404 NotFound
-DELETE {{WebApi_HostAddress}}/api/gates/{{gateId}}/captures/11111111-1111-1111-1111-111111111111
-
-### Delete capture — unknown gateId → 400 ProblemDetails (gate-missing wins)
-DELETE {{WebApi_HostAddress}}/api/gates/00000000-0000-0000-0000-000000000000/captures/11111111-1111-1111-1111-111111111111

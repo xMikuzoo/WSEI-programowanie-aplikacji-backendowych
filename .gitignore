@@ -12,3 +12,9 @@ riderModule.iml
 
 # App settings
 appsettings.Development.json
+
+# sqlite files
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
