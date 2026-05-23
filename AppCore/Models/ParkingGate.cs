@@ -9,6 +9,7 @@ public class ParkingGate : EntityBase
     public GateType Type { get; set; }
     public required string Location { get; set; }
     public bool IsOperational { get; set; } = true;
+    public string? CreatedByUserId { get; set; }
     public ICollection<CameraCapture> CameraCaptures { get; set; } = new List<CameraCapture>();
 
     public static implicit operator ParkingGateDto(ParkingGate entity)
@@ -16,7 +17,7 @@ public class ParkingGate : EntityBase
         return new(
             entity.Id,
             entity.Name,
-            entity.Type,
+            entity.Type.ToString(),
             entity.Location,
             entity.IsOperational
         );

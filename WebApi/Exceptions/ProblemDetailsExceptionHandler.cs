@@ -13,18 +13,26 @@ public class ProblemDetailsExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
-        if (exception is GateNotFoundException gateEx)
+        var (status, title) = exception switch
         {
-            logger.LogInformation(gateEx, "Gate not found");
-            var problem = factory.CreateProblemDetails(
-                httpContext,
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "Gate not found",
-                detail: gateEx.Message);
-            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
-            return true;
-        }
-        return false;
+            GateNotFoundException => (StatusCodes.Status400BadRequest, "Gate not found"),
+            KeyNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
+            ForbiddenOperationException => (StatusCodes.Status403Forbidden, "Forbidden"),
+            AuthenticationFailedException => (StatusCodes.Status401Unauthorized, "Authentication failed"),
+            _ => (0, string.Empty)
+        };
+
+        if (status == 0) return false;
+
+        logger.LogInformation(exception, "Handled domain exception {Type}", exception.GetType().Name);
+
+        var problem = factory.CreateProblemDetails(
+            httpContext,
+            statusCode: status,
+            title: title,
+            detail: exception.Message);
+        httpContext.Response.StatusCode = status;
+        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
+        return true;
     }
 }

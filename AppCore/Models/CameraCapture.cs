@@ -12,6 +12,8 @@ public class CameraCapture : EntityBase
     public DateTime CapturedAt { get; set; }
     public string? ImagePath { get; set; }
     public CaptureType Type { get; set; }
+    public string? CreatedByUserId { get; set; }
+    public Guid? ParkingGateId { get; set; }
 
     public static implicit operator CameraCaptureDto(CameraCapture entity)
     {

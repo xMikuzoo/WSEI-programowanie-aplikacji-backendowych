@@ -98,8 +98,13 @@ public class MemoryGenericRepositoryTest
         var page2 = await _repository.FindPagedAsync(2, 3);
 
         // Assert
-        Assert.Equal(3, page1.Count());
-        Assert.Equal(3, page2.Count());
+        Assert.Equal(3, page1.Items.Count);
+        Assert.Equal(3, page2.Items.Count);
+        Assert.Equal(10, page1.TotalCount);
+        Assert.Equal(4, page1.TotalPages);
+        Assert.True(page1.HasNext);
+        Assert.False(page1.HasPrevious);
+        Assert.True(page2.HasPrevious);
     }
 
     [Fact]

@@ -18,13 +18,14 @@ public class MemoryGenericRepository<T> : IGenericRepository<T> where T : Entity
         return Task.FromResult<IEnumerable<T>>(_data.Values.ToList());
     }
 
-    public Task<IEnumerable<T>> FindPagedAsync(int page, int pageSize)
+    public Task<PagedResult<T>> FindPagedAsync(int page, int pageSize)
     {
         var items = _data.Values
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
-        return Task.FromResult<IEnumerable<T>>(items);
+        var result = new PagedResult<T>(items, _data.Count, page, pageSize);
+        return Task.FromResult(result);
     }
 
     public Task<T> AddAsync(T entity)

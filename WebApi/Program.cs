@@ -1,31 +1,27 @@
 using AppCore;
-using AppCore.Repositories;
-using Infrastructure.Memory;
+using Infrastructure;
+using Infrastructure.EntityFramework.Context;
+using Infrastructure.Security;
+using Infrastructure.Seeders;
+using Microsoft.EntityFrameworkCore;
 using WebApi.Exceptions;
 
 namespace WebApi;
 
-public class Program
+public partial class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-
-        // Add services to the container.
-        builder.Services.AddAuthorization();
 
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
 
         builder.Services.AddAppCoreModule(builder.Configuration);
+        builder.Services.AddParkingEfModule(builder.Configuration);
 
-        builder.Services.AddSingleton<IVehicleRepository, InMemoryVehicleRepository>();
-        builder.Services.AddSingleton<IParkingSessionRepository, InMemoryParkingSessionRepository>();
-        builder.Services.AddSingleton<IParkingGateRepository, InMemoryParkingGateRepository>();
-        builder.Services.AddSingleton<IParkingTariffRepository, InMemoryParkingTariffRepository>();
-        builder.Services.AddSingleton<ICameraCaptureRepository, InMemoryCameraCaptureRepository>();
-        builder.Services.AddSingleton<IParkingUnitOfWork, MemoryParkingUnitOfWork>();
-        builder.Services.AddSingleton<IParkingGateService, MemoryParkingGateService>();
+        builder.Services.AddSingleton<JwtSettings>();
+        builder.Services.AddJwt(new JwtSettings(builder.Configuration));
 
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
@@ -37,18 +33,22 @@ public class Program
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
+
+            using var scope = app.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ParkingDbContext>();
+            await db.Database.MigrateAsync();
+
+            var seeders = scope.ServiceProvider
+                .GetServices<IDataSeeder>()
+                .OrderBy(s => s.Order);
+            foreach (var seeder in seeders)
+                await seeder.SeedAsync();
         }
 
-        app.MapGet("/api/vehicles/{licensePlate}", async (IVehicleRepository repository, string licensePlate) =>
-            {
-                var vehicle = await repository.FindByLicensePlateAsync(licensePlate);
-                return vehicle is not null ? Results.Ok(vehicle) : Results.NotFound();
-            })
-            .WithName("GetVehicleByLicensePlate");
-
         app.UseHttpsRedirection();
+        app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
-        app.Run();
+        await app.RunAsync();
     }
 }

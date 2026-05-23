@@ -1,7 +1,8 @@
 using AppCore.DTOs;
-using AppCore.Models;
 
-public class ParkingTariff: EntityBase
+namespace AppCore.Models;
+
+public class ParkingTariff : EntityBase
 {
     public required string Name { get; init; }
     public TimeSpan FreeParkingDuration { get; init; }
